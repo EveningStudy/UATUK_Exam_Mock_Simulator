@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Solving Exam - Professional</title>
+    <style>
+        :root {
+            --header-blue: #005a9c;
+            --sub-header-blue: #4a81b0;
+            --bg-grey: #f4f4f4;
+            --text-dark: #333;
+            --border-color: #ccc;
+            --correct-green: #d4edda;
+            --correct-text: #155724;
+            --wrong-red: #f8d7da;
+            --wrong-text: #721c24;
+            --flag-red: #d9534f;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-grey);
+        }
+
+        .exam-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* --- Header --- */
+        .header {
+            background-color: var(--header-blue);
+            color: white;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #pauseBtn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 2px 8px;
+            font-size: 0.8em;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        /* --- Sub Header --- */
+        .sub-header {
+            background-color: var(--sub-header-blue);
+            color: white;
+            padding: 5px 15px;
+            display: flex;
+            justify-content: flex-end;
+            font-size: 0.9em;
+        }
+
+        .sub-header>div {
+            margin-left: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* Flag Styles */
+        #flagBtn.active {
+            color: #ffcccc;
+            font-weight: bold;
+        }
+
+        #flagBtn .flag-icon {
+            margin-right: 5px;
+            font-size: 1.2em;
+        }
+
+        #flagBtn.active .flag-icon {
+            color: red;
+            text-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+        }
+
+        /* --- Main Content Area --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            background-color: white;
+            position: relative;
+        }
+
+        .split-left {
+            flex: 6;
+            padding: 20px;
+            border-right: 2px solid var(--border-color);
+            overflow-y: auto;
+        }
+
+        .split-right {
+            flex: 4;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #fafafa;
+        }
+
+        .stimulus-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 20px auto;
+            border: 1px solid #eee;
+        }
+
+        /* --- Question Styles --- */
+        .question-text {
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .options-list {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .options-list li {
+            margin-bottom: 12px;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            transition: background-color 0.2s;
+        }
+
+        .options-list li:hover {
+            background-color: #eee;
+        }
+
+        .options-list li.correct-highlight {
+            background-color: var(--correct-green);
+            color: var(--correct-text);
+            border-color: var(--correct-text);
+        }
+
+        .options-list li.wrong-highlight {
+            background-color: var(--wrong-red);
+            color: var(--wrong-text);
+            border-color: var(--wrong-text);
+        }
+
+        .options-list label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .options-list input[type="radio"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        /* --- Footer --- */
+        .footer {
+            background-color: var(--header-blue);
+            color: white;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn {
+            padding: 8px 15px;
+            border: 1px solid white;
+            background: none;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- Overlays --- */
+        .overlay {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            flex-direction: column;
+        }
+
+        .overlay-content {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* Navigator Grid */
+        #navigator-overlay {
+            align-items: flex-start;
+            padding-top: 50px;
+        }
+
+        #navigator-overlay .overlay-content {
+            width: 800px;
+            max-width: 95%;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .nav-item {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 4px;
+            background: #f9f9f9;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background-color: #e9e9e9;
+        }
+
+        .nav-item.current {
+            border: 2px solid var(--header-blue);
+            font-weight: bold;
+        }
+
+        .nav-item.answered {
+            background-color: #e3f2fd;
+            /* Light blue for answered */
+        }
+
+        .nav-item.flagged::after {
+            content: "⚑";
+            position: absolute;
+            top: -5px;
+            right: -2px;
+            color: var(--flag-red);
+            font-size: 1.2em;
+        }
+
+        .nav-legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .legend-item span {
+            margin-right: 5px;
+        }
+
+        /* Results Styles */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .stat-item {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .answer-status {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .status-correct {
+            color: var(--correct-text);
+        }
+
+        .status-wrong {
+            color: var(--wrong-text);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="exam-container">
+        <div class="header">
+            <div>Problem Solving Practice</div>
+            <div class="header-right">
+                <div class="timer-container">
+                    <span id="timer">Time Remaining 40:00</span>
+                    <button id="pauseBtn" onclick="togglePause()">II Pause</button>
+                </div>
+                <span id="progress">1 of 5</span>
+            </div>
+        </div>
+
+        <div class="sub-header">
+            <div id="flagBtn" onclick="toggleFlag()"><span class="flag-icon">⚑</span> Flag for Review</div>
+            <div onclick="alert('Color Scheme options not implemented')">Color Scheme ▼</div>
+        </div>
+
+        <div class="main-content">
+            <div class="split-left" id="stimulus-container"></div>
+            <div class="split-right">
+                <div id="question-container"></div>
+            </div>
+
+            <div id="pause-overlay" class="overlay">
+                <div class="overlay-content" style="background:transparent; color:white; box-shadow:none;">
+                    <h1 style="color:white">Exam Paused</h1>
+                    <button class="btn" style="background: var(--header-blue); border:none; margin-top:20px;"
+                        onclick="togglePause()">Resume Exam</button>
+                </div>
+            </div>
+
+            <div id="navigator-overlay" class="overlay">
+                <div class="overlay-content">
+                    <h2 style="color:var(--header-blue)">Question Navigator</h2>
+                    <div class="nav-legend">
+                        <div class="legend-item"><span style="border:1px solid #ccc; padding:0 5px;">1</span> Unseen
+                        </div>
+                        <div class="legend-item"><span style="background:#e3f2fd; padding:0 5px;">1</span> Answered
+                        </div>
+                        <div class="legend-item"><span style="color:var(--flag-red)">⚑</span> Flagged</div>
+                        <div class="legend-item"><span
+                                style="border:2px solid var(--header-blue); padding:0 3px;">1</span> Current</div>
+                    </div>
+                    <div id="nav-grid-container" class="nav-grid">
+                    </div>
+                    <button class="btn" style="background: #666; border:none; margin-top:20px;"
+                        onclick="toggleNavigator()">Close Navigator</button>
+                </div>
+            </div>
+
+            <div id="results-overlay" class="overlay">
+                <div class="overlay-content">
+                    <h2 style="color:var(--header-blue)">Exam Completed</h2>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Score</div>
+                            <div class="stat-value" id="score-display">--</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Time Taken</div>
+                            <div class="stat-value" id="time-taken-display">--:--</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; justify-content:center;">
+                        <button class="btn" style="background:#6c757d; border:none;" onclick="reviewAnswers()">Review
+                            Answers</button>
+                        <button class="btn" style="background:#28a745; border:none;" onclick="saveResultsToFile()">Save
+                            Results</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <button class="btn" id="endExamBtn" onclick="confirmEndExam()">➔ End Exam</button>
+            <div class="footer-right">
+                <button class="btn" id="prevBtn" onclick="prevQuestion()">← Previous</button>
+                <button class="btn" onclick="toggleNavigator()">☼ Navigator</button>
+                <button class="btn" id="nextBtn" onclick="nextQuestion()">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="questions.js"></script>
+
+    <script>
+        // --- STATE VARIABLES ---
+        // If questions.js fails to load, quizData will be undefined.
+        if (typeof quizData === 'undefined') {
+            alert("Error: questions.js file not found! Please make sure questions.js is in the same folder.");
+        }
+
+        let currentQuestionIndex = 0;
+        let userAnswers = Array(quizData.length).fill(null);
+        let flaggedQuestions = Array(quizData.length).fill(false); // Track flags
+        let totalTime = 40 * 60;
+        let timeRemaining = totalTime;
+        let timerInterval = null;
+        let isPaused = false;
+        let isExamFinished = false;
+        let isNavigatorOpen = false;
+
+        // --- DOM ELEMENTS ---
+        const stimulusContainer = document.getElementById('stimulus-container');
+        const questionContainer = document.getElementById('question-container');
+        const progressDisplay = document.getElementById('progress');
+        const timerDisplay = document.getElementById('timer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const flagBtn = document.getElementById('flagBtn');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const navOverlay = document.getElementById('navigator-overlay');
+        const resultsOverlay = document.getElementById('results-overlay');
+        const endExamBtn = document.getElementById('endExamBtn');
+
+        // --- CORE LOGIC ---
+
+        function loadQuestion(index) {
+            currentQuestionIndex = index;
+            const data = quizData[index];
+
+            // 1. Render Left Side
+            let stimulusHTML = data.stimulusText;
+            if (data.stimulusImage) {
+                stimulusHTML += `<img src="${data.stimulusImage}" alt="Data" class="stimulus-image">`;
+            }
+            stimulusHTML += data.stimulusFooter;
+            stimulusContainer.innerHTML = stimulusHTML;
+
+            // 2. Render Right Side
+            let questionHTML = ``;
+
+            // Show Status in Review Mode
+            if (isExamFinished) {
+                const userPick = userAnswers[index];
+                const correctPick = data.correctAnswerIndex;
+                let statusText = userPick === correctPick ? "Correct" : "Incorrect";
+                let statusClass = userPick === correctPick ? "status-correct" : "status-wrong";
+                if (userPick === null) statusText = "Unanswered";
+                questionHTML += `<span class="answer-status ${statusClass}">Status: ${statusText}</span>`;
+            }
+
+            questionHTML += `<div class="question-text">${data.id}. ${data.question}</div>`;
+            questionHTML += `<ul class="options-list">`;
+
+            data.options.forEach((option, i) => {
+                const isChecked = userAnswers[index] === i ? 'checked' : '';
+                let liClass = '';
+
+                if (isExamFinished) {
+                    if (i === data.correctAnswerIndex) liClass = 'correct-highlight';
+                    else if (userAnswers[index] === i) liClass = 'wrong-highlight';
+                }
+
+                questionHTML += `
+                <li class="${liClass}">
+                    <label>
+                        <input type="radio" 
+                               name="question${data.id}" 
+                               value="${i}" 
+                               onchange="saveAnswer(${index}, ${i})" 
+                               ${isChecked}
+                               ${isExamFinished ? 'disabled' : ''}> 
+                        ${option}
+                    </label>
+                </li>
+            `;
+            });
+            questionHTML += `</ul>`;
+            questionContainer.innerHTML = questionHTML;
+
+            // 3. Update UI Controls
+            progressDisplay.textContent = `${index + 1} of ${quizData.length}`;
+            prevBtn.disabled = (index === 0);
+            nextBtn.disabled = (index === quizData.length - 1);
+
+            updateFlagBtnUI();
+
+            if (isNavigatorOpen) toggleNavigator(); // Close nav if open
+        }
+
+        function saveAnswer(index, optionIndex) {
+            if (!isExamFinished) {
+                userAnswers[index] = optionIndex;
+            }
+        }
+
+        // --- NAVIGATION & FLAGS ---
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                loadQuestion(currentQuestionIndex + 1);
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                loadQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+        function toggleFlag() {
+            if (isExamFinished) return;
+            flaggedQuestions[currentQuestionIndex] = !flaggedQuestions[currentQuestionIndex];
+            updateFlagBtnUI();
+        }
+
+        function updateFlagBtnUI() {
+            if (flaggedQuestions[currentQuestionIndex]) {
+                flagBtn.classList.add('active');
+                flagBtn.innerHTML = '<span class="flag-icon">⚑</span> Flagged';
+            } else {
+                flagBtn.classList.remove('active');
+                flagBtn.innerHTML = '<span class="flag-icon">⚑</span> Flag for Review';
+            }
+        }
+
+        function toggleNavigator() {
+            isNavigatorOpen = !isNavigatorOpen;
+            if (isNavigatorOpen) {
+                renderNavigator();
+                navOverlay.style.display = 'flex';
+            } else {
+                navOverlay.style.display = 'none';
+            }
+        }
+
+        function renderNavigator() {
+            const container = document.getElementById('nav-grid-container');
+            container.innerHTML = '';
+
+            quizData.forEach((q, i) => {
+                const div = document.createElement('div');
+                div.className = 'nav-item';
+                div.textContent = i + 1;
+
+                // Classes for visual state
+                if (i === currentQuestionIndex) div.classList.add('current');
+                if (userAnswers[i] !== null) div.classList.add('answered');
+                if (flaggedQuestions[i]) div.classList.add('flagged');
+
+                div.onclick = () => loadQuestion(i);
+                container.appendChild(div);
+            });
+        }
+
+        // --- TIMER & SYSTEM ---
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!isPaused && !isExamFinished) {
+                    if (timeRemaining <= 0) {
+                        finishExam(true);
+                    } else {
+                        timeRemaining--;
+                        const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+                        const s = (timeRemaining % 60).toString().padStart(2, '0');
+                        timerDisplay.textContent = `Time Remaining ${m}:${s}`;
+                    }
+                }
+            }, 1000);
+        }
+
+        function togglePause() {
+            if (isExamFinished) return;
+            isPaused = !isPaused;
+            pauseOverlay.style.display = isPaused ? 'flex' : 'none';
+            document.getElementById('pauseBtn').textContent = isPaused ? '▶ Resume' : 'II Pause';
+        }
+
+        function confirmEndExam() {
+            if (confirm("Are you sure you want to finish?")) finishExam(false);
+        }
+
+        function finishExam(forced) {
+            clearInterval(timerInterval);
+            isExamFinished = true;
+            endExamBtn.style.display = 'none';
+
+            // Calculate Stats
+            let correct = 0;
+            userAnswers.forEach((ans, i) => { if (ans === quizData[i].correctAnswerIndex) correct++; });
+
+            const m = Math.floor((totalTime - timeRemaining) / 60);
+            const s = (totalTime - timeRemaining) % 60;
+
+            document.getElementById('score-display').textContent = `${correct} / ${quizData.length} (${Math.round(correct / quizData.length * 100)}%)`;
+            document.getElementById('time-taken-display').textContent = `${m}m ${s}s`;
+
+            resultsOverlay.style.display = 'flex';
+            if (forced) alert("Time's up!");
+        }
+
+        function reviewAnswers() {
+            resultsOverlay.style.display = 'none';
+            loadQuestion(0);
+            alert("Review Mode: Green = Correct, Red = Your Wrong Answer.");
+        }
+
+        function saveResultsToFile() {
+            let content = `EXAM REPORT - ${new Date().toLocaleString()}\n\n`;
+            let correct = 0;
+
+            quizData.forEach((q, i) => {
+                const isCorrect = userAnswers[i] === q.correctAnswerIndex;
+                if (isCorrect) correct++;
+                const flagStr = flaggedQuestions[i] ? "[FLAGGED]" : "";
+                const status = isCorrect ? "CORRECT" : "WRONG";
+
+                content += `Q${q.id} ${flagStr}: ${status}\n`;
+                content += `   Your Answer: ${userAnswers[i] !== null ? q.options[userAnswers[i]] : "No Answer"}\n`;
+                if (!isCorrect) content += `   Correct: ${q.options[q.correctAnswerIndex]}\n`;
+                content += "\n";
+            });
+
+            content = `Final Score: ${correct}/${quizData.length}\n` + content;
+
+            const blob = new Blob([content], { type: "text/plain" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "exam_results.txt";
+            a.click();
+        }
+
+        // Init
+        loadQuestion(0);
+        startTimer();
+
+    </script>
+</body>
+
+</html>
